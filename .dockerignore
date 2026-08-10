@@ -1,0 +1,21 @@
+# Keep build context small and never leak local secrets/dev artifacts into
+# an image layer.
+.venv/
+.venv2/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.db
+.env
+.git/
+.github/
+adr/
+docs/
+tests/
+*.md
+docker-compose.yml
+docker/docker-compose.yml

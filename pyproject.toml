@@ -1,0 +1,74 @@
+[project]
+name = "ledgent"
+version = "0.1.0"
+description = "Secure agentic integration layer for Salesforce + enterprise systems"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+# Phase 7: the default `pytest` run stays fast (unit/contract/adversarial/
+# concurrency only) by excluding the `integration` tier, which spins up
+# real live uvicorn subprocesses. Run that tier explicitly with
+# `pytest -m integration tests/integration`.
+markers = [
+    "integration: real live-process integration tests (see tests/integration/); excluded by default",
+]
+addopts = "-m 'not integration'"
+
+[tool.coverage.run]
+source = ["app", "billing_service", "notification_service"]
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+precision = 1
+show_missing = true
+
+# --- Phase 8: CI lint/type-check config -----------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "BLE", "RUF"]
+ignore = [
+    # BLE001 (blind `except Exception`) is a deliberate design choice at the
+    # orchestrator's outer boundary: any tool/network failure must land the
+    # state machine in FAILED rather than crash the process (design goal #6
+    # in the plan doc — "failures land in a known state, never a silent
+    # crash"). Narrowing this to specific exception types would mean an
+    # unanticipated exception type escapes the state machine entirely,
+    # which is the opposite of what that boundary is for.
+    "BLE001",
+    # UP042 (`str, Enum` -> `enum.StrEnum`) would touch every enum across
+    # Phases 3-5 (AgentState, RiskLevel, Role, PolicyDecision, ...) for a
+    # purely cosmetic 3.11+ syntax swap with no behavior change. Left as
+    # future work rather than a drive-by rename across five modules during
+    # the CI/CD phase.
+    "UP042",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# SIM117 (combine nested `with` statements) is left as nested in tests where
+# the outer context is a mock patch and the inner is `pytest.raises` —
+# combining them reads worse and several of these predate this rule being
+# enabled. Not worth rewriting working, reviewed tests for a style nit.
+"tests/*" = ["SIM117"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["app", "billing_service", "notification_service", "scripts"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+# Phase 8 note: this is an incremental, non-strict baseline (see
+# adr/0018-cicd-render-deployment.md). Phases 0-7 were written without type
+# checking in the loop, so flipping on `--strict` now would surface a large
+# batch of pre-existing annotation gaps unrelated to any real bug — exactly
+# the kind of noisy, low-signal change this project's own ADRs argue
+# against. CI runs this non-strict config as a real, enforced gate; tightening
+# it incrementally per-module is named explicitly as future work.
+disallow_untyped_defs = false
+check_untyped_defs = true

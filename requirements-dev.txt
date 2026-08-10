@@ -1,0 +1,19 @@
+# Phase 8: split out of requirements.txt so the production Docker image
+# (docker/Dockerfile) doesn't ship pytest/ruff/mypy/bandit into a deployed
+# container. Everything here is CI + local-dev only.
+-r requirements.txt
+
+pytest>=8.0
+pytest-cov>=5.0
+ruff>=0.6
+mypy>=1.11
+bandit[toml]>=1.7
+pip-audit>=2.7
+
+# Phase 1 / ADR-0021: tests/test_notification_service.py imports
+# notification_service.main directly, which uses pydantic's EmailStr —
+# needed here even though it's not a runtime dependency of the main
+# gateway app itself (notification_service ships its own separate
+# requirements file, docker/requirements-notification.txt, for its own
+# deployed image).
+email-validator>=2.1

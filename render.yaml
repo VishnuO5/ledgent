@@ -1,0 +1,114 @@
+# Render Blueprint (Infrastructure-as-Code) — see docs/DEPLOYMENT.md for the
+# full setup walkthrough. Declaring all services here means a reviewer can
+# read the entire deployment topology in one file instead of reconstructing
+# it from Render's dashboard, and a fresh Render account can stand the whole
+# thing up with "New -> Blueprint -> point at this repo" instead of manual
+# per-service configuration.
+#
+# All services are on Render's free tier (`plan: free`) — no card on file,
+# per the plan's $0 cost target. Free-tier trade-off, stated plainly: each
+# service spins down after ~15 minutes of inactivity and takes roughly
+# 10-30s to wake on the next request. That's expected behavior for a
+# portfolio demo, not a bug — see adr/0018-cicd-render-deployment.md.
+#
+# autoDeploy is explicitly false on every service. Render's default behavior
+# is to deploy on every push to the connected branch, which would make
+# "deploy" a side effect of "push" rather than a side effect of "CI passed."
+# Instead, .github/workflows/ci.yml's `deploy` job calls each service's
+# deploy hook URL *only after* lint, type check, security scan, unit tests,
+# integration tests, and a docker build have all succeeded — deploy is
+# gated on the pipeline, not on git push.
+
+services:
+  - type: web
+    name: ledgent
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    branch: main
+    autoDeploy: false
+    healthCheckPath: /health
+    envVars:
+      - key: BILLING_SERVICE_URL
+        # Render's internal service-to-service DNS name — private traffic
+        # between services on Render's network never leaves it.
+        value: http://ledgent-billing:8001
+      - key: NOTIFICATION_SERVICE_URL
+        # Phase 1 / ADR-0021: the second downstream system, same
+        # internal-DNS pattern as BILLING_SERVICE_URL above.
+        value: http://ledgent-notification:8002
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: ledgent-redis
+          property: connectionString
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ledgent-db
+          property: connectionString
+      - key: HMAC_SECRET
+        generateValue: true
+      - key: IDENTITY_TOKEN_SECRET
+        generateValue: true
+      # Salesforce Connected App credentials: set these manually in the
+      # Render dashboard (Environment tab), never committed here. Without
+      # them, /ready correctly reports "not_configured" — see app/main.py.
+      - key: SF_CLIENT_ID
+        sync: false
+      - key: SF_CLIENT_SECRET
+        sync: false
+      - key: SF_USERNAME
+        sync: false
+      - key: SF_PASSWORD
+        sync: false
+      - key: SF_SECURITY_TOKEN
+        sync: false
+      - key: SF_DOMAIN
+        value: login
+      # JWT Bearer flow (ADR-0020) — preferred over the password fields
+      # above. Set one of these manually in the Render dashboard once a
+      # Connected App certificate exists; leave both unset to fall back
+      # to the password flow, which logs a visible warning when used.
+      - key: SF_PRIVATE_KEY
+        sync: false
+      - key: SF_PRIVATE_KEY_FILE
+        sync: false
+
+  - type: web
+    name: ledgent-billing
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile.billing
+    dockerContext: .
+    plan: free
+    region: oregon
+    branch: main
+    autoDeploy: false
+    healthCheckPath: /health
+
+  # Phase 1 / ADR-0021: the second downstream system, deployed exactly
+  # like ledgent-billing above.
+  - type: web
+    name: ledgent-notification
+    runtime: docker
+    dockerfilePath: ./docker/Dockerfile.notification
+    dockerContext: .
+    plan: free
+    region: oregon
+    branch: main
+    autoDeploy: false
+    healthCheckPath: /health
+
+databases:
+  - name: ledgent-db
+    plan: free
+    region: oregon
+    postgresMajorVersion: 16
+
+# Render's Blueprint spec doesn't provision a standalone free Redis add-on
+# in every account tier; if `type: redis` isn't available on your account,
+# see docs/DEPLOYMENT.md for the Upstash free-tier fallback (this is exactly
+# the same fallback the plan doc names for local dev) — swap the REDIS_URL
+# envVar above from `fromService` to a plain `value` pointing at the
+# Upstash connection string.

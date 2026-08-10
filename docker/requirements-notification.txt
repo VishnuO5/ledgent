@@ -1,0 +1,8 @@
+# Minimal dependency set for notification_service's own image — see
+# docker/Dockerfile.notification for why this service gets a dedicated
+# lockfile instead of reusing the full requirements.txt (same reasoning
+# as docker/requirements-billing.txt).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+email-validator>=2.1

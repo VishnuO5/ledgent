@@ -1,0 +1,28 @@
+# Normalize line endings for everyone, regardless of OS or editor config.
+# This is what actually prevents the "line-ending normalization" drift
+# flagged as an outstanding Phase 9 item — enforced at the git layer, not
+# left to individual editor settings.
+
+* text=auto eol=lf
+
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.cfg text eol=lf
+*.ini text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+Dockerfile* text eol=lf
+
+# Windows batch files, if any get added later, genuinely need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary — never touch.
+*.png binary
+*.jpg binary
+*.ico binary

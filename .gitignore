@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+.venv2/
+venv/
+env/
+
+# Test / lint / type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local dev database (SQLite) -- never commit real or dev data
+*.db
+*.sqlite3
+
+# Secrets -- real values only ever live in a local .env or the host's
+# secret manager (Render env vars), never in git. .env.example (checked
+# in) documents the required keys with dev-only placeholder values.
+.env
+.env.local
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Frontend (Vite/React) -- once frontend/ exists
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.local
+
+# Leftover one-time merge/diagnostic artifacts from earlier repo-repair
+# work -- should never reappear, but excluded defensively.
+current_repo_state.zip
+phase1_2_payload.zip
+install_phase1_2.py
